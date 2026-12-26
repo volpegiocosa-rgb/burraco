@@ -1,0 +1,199 @@
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--panno:#10452f;--testo:#f2efe4;--tenue:#b9d0c2;--oro:#e8b93c;--argento:#c9d1d8;--avorio:#fbf6e6}
+html{background:var(--panno)}
+body{min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 50% 35%,#14513a,#0e3d2a 85%) fixed var(--panno);color:var(--testo);font:14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+button,input,select{font:600 15px system-ui,sans-serif;min-height:44px;border-radius:8px;border:1px solid #ffffff66;background:#ffffff14;color:var(--testo);padding:0 16px}
+button{white-space:nowrap;cursor:pointer;touch-action:manipulation}
+option{color:#111}
+button.primo{background:var(--oro);border-color:var(--oro);color:#231a00;min-width:96px}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+h2{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--tenue);margin-bottom:3px}
+
+.avviso{position:fixed;z-index:9;top:8px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 16px);background:#fff;color:#1b1b1b;font-weight:600;padding:8px 14px;border-radius:8px;box-shadow:0 4px 14px #0008;pointer-events:none;text-align:center}
+.avviso:empty{display:none}
+.avviso.fisso{top:30%}
+
+/* moduli, attesa, rientro, punteggi */
+.pannello{display:flex;flex-direction:column;gap:14px;width:min(100%,460px);margin:0 auto;padding:56px 14px 20px;text-align:center}
+.pannello h1{font-size:26px}
+.pannello label{display:flex;flex-direction:column;gap:4px;text-align:left;color:var(--tenue)}
+/* sotto i 16px iOS ingrandisce la pagina */
+input,select{font-size:16px}
+.pannello input,.pannello select{width:100%;color:var(--testo)}
+.coppia{border:2px solid var(--argento);border-radius:12px;padding:8px}
+.coppia0{border-color:var(--oro)}
+.posti{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.posto{display:flex;flex-direction:column;justify-content:center;min-height:52px;border-radius:8px;background:#0003;overflow:hidden;text-overflow:ellipsis}
+.posto.libero{background:#ffffff14;border-style:dashed}
+.posto small{color:var(--tenue);font-size:12px}
+.posto[aria-pressed=true]{outline:3px solid var(--oro)}
+.conferma{display:flex;flex-direction:column;gap:8px}
+.link{font-size:12px;color:var(--tenue);word-break:break-all;user-select:all}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:6px 4px;border-bottom:1px solid #ffffff22;text-align:right}
+th[scope=row]{text-align:left;font-weight:400;color:var(--tenue)}
+thead th{font-size:16px;vertical-align:bottom}
+thead small{display:block;font-weight:400;font-size:11px;color:var(--tenue);word-break:break-word}
+tr.somma th,tr.somma td{font-weight:700;font-size:17px;color:var(--testo)}
+
+/* tavolo */
+.tavolo{height:100vh;height:100dvh;min-height:540px;display:grid;gap:6px;padding:6px 8px 8px;max-width:1280px;margin:0 auto;
+ grid-template-columns:repeat(6,minmax(0,1fr));
+ grid-template-areas:"punti punti punti punti punti punti" "fronte fronte fronte fronte fronte fronte" "sinistra sinistra sinistra destra destra destra" "centro centro centro centro centro centro" "giochi giochi giochi giochi giochi giochi" "azioni azioni azioni azioni azioni azioni" "mano mano mano mano mano mano";
+ grid-template-rows:auto auto auto auto minmax(0,1fr) auto auto}
+.occupato .azioni,.occupato .mazzi{opacity:.6}
+/* a destra resta il posto per il pulsante della chat */
+.punti{grid-area:punti;display:flex;justify-content:space-between;align-items:center;min-height:40px;padding-right:96px;border-bottom:1px solid #ffffff22;padding-bottom:4px}
+.punti b{font-size:20px;margin-left:4px;font-variant-numeric:tabular-nums}
+.punti span{color:var(--tenue)}
+.punti{position:relative}
+.totali{flex:1;display:flex;justify-content:space-between;align-items:center;min-height:35px;padding:0;border:0;background:none;font:inherit;color:inherit}
+.dettaglio{position:absolute;z-index:4;top:100%;left:0;right:0;max-height:70dvh;overflow:auto;padding:4px 12px 10px;background:#0e3d2a;border:1px solid var(--oro);border-radius:0 0 12px 12px;box-shadow:0 8px 16px #0008}
+.gioc{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0}
+.fronte{grid-area:fronte}.sinistra{grid-area:sinistra;justify-content:flex-start}.destra{grid-area:destra;justify-content:flex-end}
+.gioc>div:first-child{min-width:0}
+.nome{font-weight:600}
+.gioc .nome{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gioc small{display:block;color:var(--tenue);font-size:12px;white-space:nowrap}
+.fronte small{color:var(--oro)}
+.di-turno .nome{color:#f7dc86}
+.di-turno .nome::before{content:"▸ "}
+.di-turno .conta{background:var(--oro);color:#231a00}
+.dorsi{display:flex}
+.dorsi i{width:14px;height:21px;border-radius:3px;background:#7b2d35;border:1px solid var(--avorio);margin-left:-8px}
+.dorsi i:first-child{margin-left:0}
+.conta{background:#0006;border-radius:10px;padding:1px 8px;font-weight:600;font-variant-numeric:tabular-nums}
+
+.centro{grid-area:centro;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.mazzi{--w:40px;display:flex;gap:14px;justify-content:center;align-items:flex-start;max-width:100%}
+/* larghezze minime: la scritta che diventa invito non deve spostare le pile */
+.mazzo{text-align:center;font-size:12px;color:var(--tenue);flex:none;min-width:52px}
+.mazzo.scartati{flex:0 1 auto;min-width:104px}
+.mazzo>span{display:block;white-space:nowrap}
+.pila.invita,.scartati .pila.invita{outline:2px dashed #5fd4ff;outline-offset:1px;border-radius:8px;background:#5fd4ff22}
+.pila{display:flex;justify-content:safe center;align-items:center;gap:3px;height:calc(var(--w)*1.45 + 4px);margin:0 auto 2px}
+button.pila{padding:0;border:0;background:none;min-height:40px;min-width:44px}
+.scartati .pila{justify-content:flex-start;min-width:calc(var(--w) + 8px);max-width:100%;padding:2px;overflow-x:auto;scrollbar-width:thin;border:1px dashed #ffffff55;border-radius:8px}
+.dorso{display:grid;place-items:center;width:var(--w);height:calc(var(--w)*1.45);border-radius:5px;border:2px solid var(--avorio);background:repeating-linear-gradient(45deg,#7b2d35 0 4px,#8e3a42 4px 8px);color:#fff;font-weight:700;font-size:16px}
+.pozz .dorso{width:calc(var(--w)*1.1);height:calc(var(--w)*.75)}
+.pozz .pila{flex-direction:column;min-width:var(--w)}
+.ultima{font-size:12px;color:var(--tenue);text-align:center}
+
+.giochi{grid-area:giochi;display:flex;flex-direction:column;gap:4px;min-height:0;min-width:0}
+.zona{flex:1 1 auto;min-height:0;min-width:0;overflow:auto;scrollbar-width:thin}
+.noi{order:2}
+/* stretti, ma la prima fila resta intera */
+.zona:has(.comb){min-height:calc(var(--w)*1.45 + 42px)}
+.combi{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:flex-start}
+.comb{display:flex;flex-direction:column;align-items:center;border:2px solid transparent;border-radius:8px;padding:1px;min-height:0;background:none;color:inherit;font:inherit}
+button.comb{padding:1px;min-width:40px}
+.comb.pulito{border-color:var(--oro);background:#e8b93c1c}
+.comb.sporco{border-color:var(--argento);background:#c9d1d81c}
+.comb.accetta{border-color:#5fd4ff;border-style:dashed;background:#5fd4ff22}
+.comb em{font-style:normal;font-weight:700;font-size:11px;line-height:1.2;letter-spacing:.06em}
+.pulito em{color:var(--oro)}.sporco em{color:var(--argento)}
+.qui{font:700 11px/1.3 system-ui,sans-serif;background:#5fd4ff;color:#032530;border-radius:4px;padding:0 4px;white-space:nowrap}
+.fila{display:flex}
+
+/* carte: tutto in proporzione alla larghezza --w */
+.carta{--c:#111;position:relative;flex:none;display:block;width:var(--w);height:calc(var(--w)*1.45);background:var(--avorio);color:var(--c);border:1px solid #8f8a78;border-radius:6px;box-shadow:-1px 1px 3px #0006;text-align:left;overflow:hidden;font-family:system-ui,sans-serif}
+.cuori{--c:#c4121f}.quadri{--c:#b85400}.fiori{--c:#137a35}.picche{--c:#111}.jolly{--c:#5b2a86}
+.ang{position:absolute;left:1px;top:1px;width:1.15em;text-align:center;font-weight:800;font-size:calc(var(--w)*.42);line-height:1.04;letter-spacing:-.06em}
+.ang span{display:block}
+/* il 10 è l'unico indice a due cifre: stretto perché non finisca sotto la carta dopo */
+.dieci .ang span:first-child{letter-spacing:-.12em;white-space:nowrap}
+.centrale{position:absolute;right:3px;bottom:0;font-size:calc(var(--w)*.5);line-height:1.15;font-weight:700}
+.carta.matta{box-shadow:inset 0 0 0 2px var(--oro),-1px 1px 3px #0006}
+.carta.matta::after{content:"";position:absolute;left:3px;bottom:3px;width:calc(var(--w)*.2);height:calc(var(--w)*.2);background:var(--oro);border:1px solid #7a5a00;transform:rotate(45deg)}
+.fila .carta:not(:last-child) .centrale{display:none}
+.jolly .centrale{font-size:calc(var(--w)*.2);bottom:4px;writing-mode:vertical-rl}
+.fila .carta+.carta{margin-left:calc(var(--w)*-.44 + 3px)}
+
+.azioni{grid-area:azioni;display:flex;gap:8px;justify-content:center}
+.mano{grid-area:mano;display:flex;flex-direction:column;min-height:0;max-height:40vh;max-height:40dvh;border:1px solid #ffffff33;border-radius:12px;padding:4px 2px;background:#ffffff0d}
+.mano.mia{border-color:#f4d77a99;background:#ffffff12;box-shadow:0 0 18px #f4d77a55,inset 0 0 22px #f4d77a22}
+.turno{display:flex;justify-content:space-between;gap:8px;padding:0 4px;font-size:13px}
+.mia .turno b{color:#f7dc86}
+.nota{color:var(--tenue);white-space:nowrap}.nota i{display:inline-block;width:9px;height:9px;border-radius:2px;background:#5fd4ff;margin-right:4px}
+.carte{--w:46px;display:grid;grid-template-columns:repeat(auto-fit,var(--w));justify-content:center;align-content:start;gap:7px 3px;padding:12px 3px 4px;overflow-y:auto;min-height:0;scrollbar-width:thin;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.carte button.carta{min-height:0;padding:0;border-radius:6px;background:var(--avorio);color:var(--c);border:1px solid #8f8a78}
+.carte button.sel{transform:translateY(-9px);outline:3px solid #fff;outline-offset:0;box-shadow:0 8px 10px #0008}
+.carte button.nuova{outline:3px solid #5fd4ff;outline-offset:0;box-shadow:0 0 12px 3px #5fd4ffaa}
+.carte button.sel.nuova{outline-color:#fff}
+.carte button.trascina{z-index:5;pointer-events:none;box-shadow:0 10px 18px #000a;opacity:.92}
+
+.entra{animation:entra .28s ease-out}
+@keyframes entra{from{opacity:0;translate:0 -16px}}
+@media (prefers-reduced-motion:reduce){.entra{animation:none}}
+
+/* chat */
+.chat-apri{position:fixed;z-index:6;top:4px;right:6px;display:flex;align-items:center;gap:6px;min-height:40px;padding:0 10px;background:#0e3d2a}
+.chat-apri b{background:var(--oro);color:#231a00;border-radius:10px;padding:0 6px}
+.chat-apri b:empty,.chat [hidden],.chat[hidden],.chat-apri[hidden]{display:none}
+.chat{position:fixed;z-index:7;left:0;right:0;top:var(--cima,0);height:var(--alto,100dvh);container:chat/size;display:flex;flex-direction:column;gap:6px;padding:8px;background:#0e3d2a}
+.chat header{display:flex;justify-content:space-between;align-items:center}
+.chat h2{font-size:14px;color:var(--oro);margin:0}
+.chat ul{flex:1;min-height:0;overflow-y:auto;list-style:none;display:flex;flex-direction:column;gap:6px;overscroll-behavior:contain}
+.chat li{align-self:flex-start;max-width:85%;background:#ffffff14;border:1px solid transparent;border-radius:10px;padding:5px 10px;overflow-wrap:anywhere}
+.chat li.mio{align-self:flex-end;border-color:#e8b93c99;background:#e8b93c22}
+.chat li b{display:block;font-size:12px;color:var(--tenue)}
+.chat li.mio b{color:var(--oro);text-align:right}
+.chat-stato,.chat-errore{text-align:center;color:var(--tenue)}
+.chat-errore{color:#ffd0c9;font-weight:600}
+.chat-stato:empty,.chat-errore:empty{display:none}
+.chat form,.riga{display:flex;gap:6px}
+.chat form{flex-direction:column}
+.frasi{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.frasi button{min-height:40px;padding:0 10px}
+.riga input{flex:1;min-width:0}
+.chat form[aria-busy=true] button{opacity:.6}
+.chat-turno{color:var(--oro);font-weight:700}
+/* tastiera aperta e telefono di traverso: le frasi cedono il posto a campo e messaggi */
+@container chat (max-height:260px){.frasi{display:none}}
+.chat-nuovo{position:fixed;z-index:5;top:52px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(420px,calc(100% - 16px));background:#0e3d2a;color:var(--testo);border:1px solid var(--oro);border-radius:10px;padding:6px 12px;box-shadow:0 4px 14px #0008;pointer-events:none;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+/* mai display:none: una regione aria-live nascosta non viene annunciata */
+.chat-nuovo:empty{padding:0;border:0;box-shadow:none}
+@media (min-width:800px){
+ .chat{left:auto;width:320px;border-left:1px solid var(--oro)}
+}
+/* sotto, il tavolo ristretto si accavallerebbe: il pannello gli sta sopra */
+@media (min-width:1100px){
+ .con-chat>div:first-child{margin-right:320px}
+}
+
+@media (max-width:799px) and (min-height:780px){
+ .tavolo{gap:9px}
+ .mazzi{--w:44px}
+}
+@media (max-width:799px) and (max-height:700px){
+ .tavolo{gap:3px;padding:3px 6px 4px;
+  grid-template-areas:"punti punti punti punti punti punti" "sinistra sinistra fronte fronte destra destra" "centro centro centro centro centro centro" "centro centro centro centro centro centro" "giochi giochi giochi giochi giochi giochi" "azioni azioni azioni azioni azioni azioni" "mano mano mano mano mano mano";
+  grid-template-rows:auto auto auto 0 minmax(0,1fr) auto auto}
+ .punti b{font-size:17px}
+ .gioc{gap:4px;justify-content:center}.dorsi{display:none}
+ .gioc small{font-size:11px}.gioc .conta{padding:1px 6px}
+ .mazzi{--w:30px}.mazzo,.ultima{font-size:11px}
+ button{min-height:40px;padding:0 12px}
+ .carte{--w:43px;gap:5px 3px;padding-top:12px}
+ .turno{font-size:12px}
+}
+@media (min-width:800px){
+ .tavolo{gap:8px 24px;padding:12px 24px 16px;min-height:600px;
+  grid-template-columns:150px minmax(0,1fr) minmax(0,1fr) 170px;
+  grid-template-areas:"punti punti punti punti" "fronte fronte fronte fronte" "sinistra centro centro destra" "giochi giochi giochi giochi" "mano mano mano azioni";
+  grid-template-rows:auto auto auto minmax(0,1fr) auto}
+ .punti{font-size:16px}.punti b{font-size:26px}
+ .sinistra,.destra{flex-direction:column;justify-content:center;text-align:center}
+ .gioc small{font-size:13px}
+ .dorsi i{width:20px;height:29px;margin-left:-11px}
+ .mazzi{--w:64px;gap:40px}
+ .mazzo,.ultima{font-size:14px}
+ .giochi{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:24px;border-top:1px solid #ffffff22;padding-top:8px}
+ .noi{order:0}
+ .loro{border-left:1px solid #ffffff22;padding-left:20px}
+ h2{font-size:13px;margin-bottom:8px}
+ .combi{gap:12px 16px}
+ .comb em,.qui{font-size:13px}
+ .carte{--w:68px;gap:8px 6px}
+ .azioni{flex-direction:column;justify-content:center}
+}

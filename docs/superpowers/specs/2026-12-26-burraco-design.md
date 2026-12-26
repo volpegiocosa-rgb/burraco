@@ -11,7 +11,7 @@ Giocare a burraco all'italiana online con gli amici: 4 persone, a coppie, ognuno
 - Si gioca bene sia da smartphone in verticale sia da PC.
 - Una partita interrotta riprende da dove era.
 
-**Fuori dal progetto:** bot, partite in 2 o 3, semipulito, chat, classifiche, account, difese contro chi manomette il codice.
+**Fuori dal progetto:** bot, partite in 2 o 3, semipulito, messaggi privati, classifiche, account, difese contro chi manomette il codice.
 
 **Sarebbe un fallimento se:** il tavolo si blocca perché un telefono va in standby, oppure le carte sono troppo piccole da toccare.
 
@@ -62,7 +62,11 @@ In 3 e 4 le carte di tutti arrivano a tutti i dispositivi. L'app non le mostra, 
 3. Ricaricando la pagina si ritrova il proprio posto. Da un altro dispositivo si tocca il proprio nome e si conferma "Sono io".
 4. Se qualcuno manca, la partita aspetta.
 
-Si gioca a tocchi: selezioni le carte, poi tocchi "Cala", una combinazione o gli scarti. "Annulla" riporta a dopo la pescata, finché non hai scartato o preso il pozzetto. La mano si ordina per seme o per valore.
+Si gioca a tocchi: selezioni le carte, poi tocchi "Cala", una combinazione o gli scarti. "Annulla" riporta a dopo la pescata, finché non hai scartato o preso il pozzetto. 
+
+**Ordine della mano.** Automatico per seme (predefinito: cuori, quadri, fiori, picche, dal 3 all'asso) o per valore, con jolly e pinelle in fondo a destra. Anche manuale: si trascina la carta col mouse, o dopo una pressione prolungata su smartphone; il tocco breve seleziona. Dopo uno spostamento l'ordine scelto resta, anche ricaricando, e le carte nuove arrivano in fondo a destra. "Ordina" torna all'automatico. Le carte appena pescate restano evidenziate fino allo scarto.
+
+**Stile.** Panno verde scuro quasi piatto. Carte avorio con numero e seme grandi nell'angolo, figure senza illustrazioni. Quattro colori: cuori rossi, quadri arancio, fiori verdi, picche nere. Segno dorato sulle matte. Burraco pulito con bordo dorato, sporco argento, sempre con la scritta. La zona della mano si illumina nel proprio turno. Animazioni brevi per pescata, calata e scarto.
 
 ```
 Smartphone                      PC
@@ -78,11 +82,16 @@ Smartphone                      PC
 +----------------------+        +--------------------------------+
 ```
 
+**Suggerimenti sulle mosse.** Nel proprio turno si illuminano le zone utili: "Pesca", "Raccogli", "Aggiungi qui", "Scarta qui".
+
+**Chat.** Visibile a tutti e 4 i giocatori, mai privata, in ogni fase. Pulsante "Chat" in alto con il numero dei non letti; pannello sopra il tavolo su smartphone, a lato su PC. Testo libero fino a 200 caratteri e frasi rapide: "Bravo!", "Tocca a te", "Un attimo", "Che sfortuna!". Un messaggio nuovo compare per qualche secondo sul tavolo senza coprire la mano. I messaggi si salvano con il tavolo; si vedono gli ultimi 50.
+
 ## Come è fatto
 
 - **Pagina:** HTML, CSS e JavaScript senza passaggio di build. Unica libreria: `supabase-js`, a versione fissata.
 - **`regole.js`:** funzioni pure, stato e mossa in ingresso, nuovo stato o errore in uscita. Nessun contatto con rete o schermo.
 - **Database:** una tabella `tavoli` con id casuale, versione e stato JSON. L'accesso diretto è chiuso; si passa da tre funzioni SQL: crea, leggi, aggiorna.
+- **Chat:** seconda tabella `messaggi`, separata dallo stato: un messaggio non fa mai fallire una mossa.
 - **Mosse simultanee:** l'aggiornamento riesce solo se la versione è quella attesa. Altrimenti il dispositivo rilegge lo stato e segnala che la mossa non è passata.
 - **Tempo reale:** dopo ogni salvataggio un avviso sul canale del tavolo fa rileggere lo stato. Si rilegge anche tornando sulla pagina o recuperando la rete.
 - **Errori di rete:** la mossa non salvata non viene mostrata come fatta, e si può riprovare.
@@ -100,4 +109,4 @@ Opus solo per il piano. Sonnet scrive e verifica (revisione). Haiku esegue i tes
 
 ## Lasciato a chi costruisce
 
-Grafica delle carte, colori, animazioni e organizzazione interna del codice.
+Dettagli grafici minori e organizzazione interna del codice.

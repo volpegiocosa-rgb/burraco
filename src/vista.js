@@ -366,23 +366,29 @@ function disponi(mano) {
   let w = mano.firstElementChild.offsetWidth;
   const largo = mano.clientWidth - 12; // il padding orizzontale
   let perRiga = n;
+  const alto = Math.max(innerHeight * .4, 262); // come il max-height di .mano
   // meglio una fila con carte un po' più strette (non sotto gli 84px) che due file
   const inFila = Math.floor(largo / (1 + .51 * (n - 1)));
   if (inFila >= 84) {
     if (inFila < w) mano.style.setProperty('--w', `${w = inFila}px`);
   } else {
     // più file: la carta si stringe, fino a 84px, per tenerne due nel 40% dell'altezza
-    w = Math.max(84, Math.min(w, Math.floor((innerHeight * .4 - 56) / 2.45)));
+    w = Math.max(84, Math.min(w, Math.floor((alto - 56) / 2.45)));
     mano.style.setProperty('--w', `${w}px`);
     perRiga = Math.max(1, Math.min(Math.ceil(n / 2), Math.floor((largo - w) / (w * .51)) + 1));
     // le file si accavallano quanto basta, lasciando fuori l'indice anche sotto una carta alzata
     const h = w * 1.45;
-    const passo = Math.max(w, Math.min(h + 12, innerHeight * .4 - 56 - h));
+    const passo = Math.max(w, Math.min(h + 12, alto - 56 - h));
     mano.style.gridAutoRows = `${passo}px`;
     mano.style.paddingBottom = `${Math.max(0, h - passo) + 6}px`;
   }
   const passo = Math.min(w + 6, (largo - w) / Math.max(1, perRiga - 1));
   mano.style.gridTemplateColumns = [...Array(perRiga - 1).fill(`${passo}px`), `${w}px`].join(' ');
+  // il simbolo in basso a destra di una carta coperta sarebbe solo un frammento
+  const carte = [...mano.children];
+  carte.forEach((c, i) => c.classList.toggle('coperta', carte.slice(i + 1).some(d =>
+    d.offsetTop < c.offsetTop + c.offsetHeight - 2
+    && d.offsetLeft < c.offsetLeft + w - 2 && d.offsetLeft + w > c.offsetLeft + w / 2)));
 }
 
 // carte grandi finché c'è posto: si riducono solo quando i giochi non ci stanno
@@ -400,7 +406,13 @@ function adatta(tavolo) {
   // da PC anche gli scarti stanno a ventaglio nella colonna: si devono leggere tutti
   const scarti = tavolo.querySelector('[data-s="scarti"]');
   scarti.style.removeProperty('--w');
-  if (!largo) return;
+  // passando fra PC e telefono la pila cambia verso: si riparte dall'ultima carta
+  const cambiata = scarti.dataset.largo !== String(largo);
+  scarti.dataset.largo = largo;
+  if (!largo) {
+    if (cambiata) scarti.scrollLeft = scarti.scrollWidth;
+    return;
+  }
   // nelle colonne strette si parte più piccoli, per averne quattro o più per fila
   for (let w = Math.min(80, Math.floor(scarti.clientWidth / 3.6)); ; w -= 2) {
     scarti.style.setProperty('--w', `${w}px`);
@@ -438,7 +450,10 @@ export function disegna(radice, modello, azioni) {
 
   const fuoco = document.activeElement?.dataset.k;
   const visti = new Set([...schermo.querySelectorAll('[data-id]')].map(e => e.dataset.id));
-  const scorrimenti = [...schermo.querySelectorAll('[data-s]')].map(e => [e.dataset.s, e.scrollTop, e.scrollLeft, e.dataset.n]);
+  // una pila disposta per l'altra larghezza non ha una posizione da ricordare
+  const scorrimenti = [...schermo.querySelectorAll('[data-s]')]
+    .filter(e => !e.dataset.largo || e.dataset.largo === String(innerWidth >= 1100))
+    .map(e => [e.dataset.s, e.scrollTop, e.scrollLeft, e.dataset.n]);
 
   rimpiazza(schermo, contenuto(modello, azioni));
   if (avviso.textContent !== modello.messaggio) avviso.textContent = modello.messaggio;
@@ -451,9 +466,7 @@ export function disegna(radice, modello, azioni) {
   }
   const nuovo = schermo.querySelector('.tavolo');
   if (nuovo) adatta(nuovo);
-  // gli scarti partono dall'ultima carta, finché non cambiano il resto resta dov'era
-  const pila = schermo.querySelector('[data-s="scarti"]');
-  if (pila) pila.scrollLeft = pila.scrollWidth;
+  // gli scarti partono dall'ultima carta (adatta), finché non cambiano il resto resta dov'era
   for (const [s, top, left, n] of scorrimenti) {
     const e = schermo.querySelector(`[data-s="${s}"]`);
     if (!e || e.dataset.n !== n) continue;

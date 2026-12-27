@@ -163,6 +163,12 @@ async function apri(id, posto, opzioni) {
   return p;
 }
 
+// due fotogrammi: il ridisegno al passaggio dei 1100px e il ResizeObserver sono già avvenuti
+const assestato = p => p.evaluate(() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))));
+const misure = async (p, width, height) => {
+  await p.setViewportSize({ width, height });
+  await assestato(p);
+};
 const foto = async (p, nome) => {
   if (!process.env.SCREENSHOT_DIR) return;
   await mkdir(process.env.SCREENSHOT_DIR, { recursive: true });
@@ -622,7 +628,7 @@ try {
     const aviso = 'Seleziona una sola carta da scartare';
     const tre = async nome => {
       for (const [w, h] of [[360, 640], [390, 844], [1440, 900]]) {
-        await p.setViewportSize({ width: w, height: h });
+        await misure(p, w, h);
         // l'invito sta sotto la pila: non copre nessun indice
         assert.equal(await p.locator('.mazzo').evaluateAll(l => l.filter(m => m.querySelector('.qui')
           && m.querySelector('.qui').getBoundingClientRect().top < m.querySelector('.pila').getBoundingClientRect().bottom).length), 0);
@@ -631,8 +637,7 @@ try {
         assert.ok(await p.locator('.carte').evaluate(z => [...z.querySelectorAll('.sel')]
           .every(c => c.getBoundingClientRect().top - 3 >= z.getBoundingClientRect().top - 0.5)), `selezione tagliata a ${w}`);
       }
-      await p.setViewportSize({ width: 390, height: 844 });
-      await p.waitForTimeout(200); // attraversando i 1100px la chat ridisegna: si misura dopo
+      await misure(p, 390, 844);
     };
 
     assert.deepEqual(await inviti(p), ['Pesca', 'Raccogli']);
@@ -1080,6 +1085,51 @@ try {
     }
   });
 
+  await prova('PC: scarti, fuoco, 600px di altezza, nome lungo', async () => {
+    const id = tavoloPronto(s => {
+      s.mani[0] = [...s.mani[0], ...s.tallone.splice(0, 14)];
+      s.scarti.push(...s.tallone.splice(0, 23));
+      s.ultima = { posto: 1, testo: 'Massimilianorexx raccoglie gli scarti' };
+    });
+    const p = await apri(id, 0, { viewport: { width: 1366, height: 650 } });
+    await conta(p, 25);
+    // passando sotto i 1100px (e tornando) gli scarti restano sull'ultima carta
+    const inFondo = () => p.locator('[data-s="scarti"]').evaluate(e => e.scrollLeft + e.clientWidth >= e.scrollWidth - 1
+      && (innerWidth < 1100 || e.scrollTop + e.clientHeight >= e.scrollHeight - 1));
+    for (const [w, h] of [[390, 844], [1366, 650], [820, 600]]) {
+      await misure(p, w, h);
+      assert.ok(await inFondo(), `scarti dall'ultima carta a ${w}`);
+    }
+
+    // da tastiera: contorno diverso dalla selezione, e dentro l'area anche se la carta è alzata
+    await misure(p, 1366, 650);
+    await carte(p).nth(0).focus();
+    for (const scelta of [false, true]) {
+      if (scelta) await p.keyboard.press('Space');
+      await p.keyboard.press('Shift+Tab');
+      await p.keyboard.press('Tab');
+      const f = await carte(p).nth(0).evaluate(c => {
+        const s = getComputedStyle(c);
+        return { stile: s.outlineStyle, sopra: c.getBoundingClientRect().top - parseFloat(s.outlineWidth)
+          - parseFloat(s.outlineOffset) - c.parentElement.getBoundingClientRect().top };
+      });
+      assert.equal(f.stile, 'dashed');
+      assert.ok(f.sopra >= -0.5, `fuoco tagliato di ${-f.sopra}px, selezionata: ${scelta}`);
+    }
+
+    for (const [w, h, chat] of [[1100, 600], [1280, 600], [1366, 600, true], [1100, 600, true]]) {
+      await misure(p, w, h);
+      if (chat && !await pannello(p).count()) {
+        await pulsanteChat(p).click();
+        await assestato(p);
+      }
+      assert.deepEqual(await p.evaluate(() => {
+        const z = document.querySelector('.carte'), u = document.querySelector('.ultima');
+        return [z.scrollHeight - z.clientHeight, u.scrollWidth - u.clientWidth];
+      }), [0, 0], `mano tagliata o nome fuori colonna a ${w}x${h} ${chat ? 'con la chat' : ''}`);
+    }
+  });
+
   await prova('11: misure, carte grandi abbastanza, indici mai coperti', async () => {
     const mazzo = [];
     for (const m of 'ab') for (const s of 'CQFP') for (let v = 1; v <= 13; v++) mazzo.push(s + v + m);
@@ -1105,7 +1155,7 @@ try {
         if (chat) {
           await pulsanteChat(p).click();
           await campo(p).waitFor();
-          await p.waitForTimeout(200);
+          await assestato(p);
         }
         if (!tanti) {
           await carte(p).nth(0).click();

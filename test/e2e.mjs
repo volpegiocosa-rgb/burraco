@@ -632,6 +632,7 @@ try {
           .every(c => c.getBoundingClientRect().top - 3 >= z.getBoundingClientRect().top - 0.5)), `selezione tagliata a ${w}`);
       }
       await p.setViewportSize({ width: 390, height: 844 });
+      await p.waitForTimeout(200); // attraversando i 1100px la chat ridisegna: si misura dopo
     };
 
     assert.deepEqual(await inviti(p), ['Pesca', 'Raccogli']);
@@ -1032,6 +1033,53 @@ try {
     assert.deepEqual(await nuove(), []);
   });
 
+  await prova('PC: mano sovrapposta, il trascinamento prende la carta che si vede', async () => {
+    for (const tocco of [false, true]) {
+      const id = tavoloPronto(s => { s.mani[0] = [...s.mani[0], ...s.tallone.splice(0, 14)]; });
+      const p = await apri(id, 0, { viewport: { width: 1366, height: 650 }, ...(tocco ? { hasTouch: true } : {}) });
+      await conta(p, 25);
+      const manda = tocco && await dito(p);
+      const riquadro = i => carte(p).nth(i).boundingBox();
+      assert.ok((await riquadro(1)).x < (await riquadro(0)).x + (await riquadro(0)).width, 'la mano è sovrapposta');
+      // si prende la carta da nella sua striscia e la si lascia nel punto (x, y)
+      const porta = async (da, x, y) => {
+        const r = await riquadro(da);
+        const inizio = { x: r.x + 15, y: r.y + 30 };
+        if (tocco) {
+          await manda('touchStart', inizio);
+          await p.waitForTimeout(400);
+          for (let i = 1; i <= 5; i++) await manda('touchMove', { x: inizio.x + (x - inizio.x) * i / 5, y });
+          await manda('touchEnd');
+        } else {
+          await p.mouse.move(inizio.x, inizio.y);
+          await p.mouse.down();
+          await p.mouse.move(x, y, { steps: 5 });
+          await p.mouse.up();
+        }
+        await p.waitForTimeout(200);
+      };
+      const sposta = (lista, da, a) => {
+        const l = [...lista];
+        l.splice(a, 0, ...l.splice(da, 1));
+        return l;
+      };
+      const y = (await riquadro(0)).y + 30;
+      let prima = await mano(p);
+      // in fondo alla striscia visibile della terza: il centro della quarta è più vicino
+      await porta(0, (await riquadro(3)).x - 3, y);
+      assert.deepEqual(await mano(p), sposta(prima, 0, 2), 'striscia visibile');
+      // l'ultima è scoperta per intero: anche il suo bordo sinistro è suo
+      prima = await mano(p);
+      await porta(5, (await riquadro(24)).x + 3, y);
+      assert.deepEqual(await mano(p), sposta(prima, 5, 24), 'ultima carta');
+      // riportata al suo posto: non si muove
+      prima = await mano(p);
+      const r = await riquadro(10);
+      await porta(10, r.x + 25, r.y + 30);
+      assert.deepEqual(await mano(p), prima, 'rilascio sul posto');
+    }
+  });
+
   await prova('11: misure, carte grandi abbastanza, indici mai coperti', async () => {
     const mazzo = [];
     for (const m of 'ab') for (const s of 'CQFP') for (let v = 1; v <= 13; v++) mazzo.push(s + v + m);
@@ -1049,20 +1097,28 @@ try {
         : [[pulito, componi(['P8b','P9b','P10b','P11b']), gruppo(13)], [sporco, gruppo(12)]];
       if (tanti) s.mani[0] = mazzo.slice(70, 95);
     };
-    for (const [w, h] of [[360, 640], [390, 844], [1440, 900]]) {
+    for (const [w, h, chat] of [[360, 640], [390, 844], [1100, 700], [1366, 650], [1440, 900], [1536, 730], [1920, 950],
+      [1100, 700, true], [1366, 650, true], [1440, 900, true]]) {
       for (const tanti of [false, true]) {
         const p = await apri(tavoloPronto(scena(tanti)), 0, { viewport: { width: w, height: h } });
         await conta(p, tanti ? 25 : 11);
+        if (chat) {
+          await pulsanteChat(p).click();
+          await campo(p).waitFor();
+          await p.waitForTimeout(200);
+        }
         if (!tanti) {
           await carte(p).nth(0).click();
           await carte(p).nth(1).click();
         }
-        await foto(p, `${tanti ? 'piena' : 'tavolo'}-${w}`);
+        const caso = `${w}x${h}${chat ? ' con la chat' : ''} ${tanti ? 'piena' : 'sparsa'}`;
+        await foto(p, `${tanti ? 'piena' : 'tavolo'}${chat ? '-chat' : ''}-${w}`);
         const misure = await p.evaluate(() => {
           const visibile = (a, b) => {
             const r = document.createRange();
             r.selectNodeContents(a);
-            return r.getBoundingClientRect().right <= b.getBoundingClientRect().left + 0.5;
+            const i = r.getBoundingClientRect(), c = b.getBoundingClientRect();
+            return i.right <= c.left + 0.5 || i.bottom <= c.top + 0.5; // accanto, o nella fila sopra
           };
           return {
             largo: document.documentElement.scrollWidth - innerWidth,
@@ -1076,7 +1132,27 @@ try {
             }).length,
           };
         });
-        assert.deepEqual({ ...misure, mano: misure.mano <= 0.4 }, { largo: 0, alto: 0, piccole: 0, mano: true, coperti: 0, bottoni: 0 }, `${w}x${h} ${tanti}`);
+        assert.deepEqual({ ...misure, mano: misure.mano <= 0.4 }, { largo: 0, alto: 0, piccole: 0, mano: true, coperti: 0, bottoni: 0 }, caso);
+        if (w < 1100) continue;
+        assert.deepEqual(await p.evaluate(() => {
+          const carte = [...document.querySelectorAll('.carte [data-carta]')];
+          const zona = document.querySelector('.carte');
+          const scarti = document.querySelector('[data-s="scarti"]');
+          return {
+            strette: carte.filter(e => e.offsetWidth < 84).length,
+            // ai quattro angoli di valore e seme c'è la carta stessa, non quella dopo
+            coperte: carte.filter(e => [...e.querySelectorAll('.ang span')].filter(s => s.textContent).some(s => {
+              const r = document.createRange();
+              r.selectNodeContents(s);
+              const { left, right, top, bottom } = r.getBoundingClientRect();
+              return [[left + 1, top + 3], [right - 1, top + 3], [left + 1, bottom - 3], [right - 1, bottom - 3]]
+                .some(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-carta]') !== e);
+            })).length,
+            scorre: zona.scrollHeight - zona.clientHeight,
+            // gli scarti si leggono tutti
+            nascosti: scarti.scrollHeight - scarti.clientHeight > 1 || scarti.scrollWidth > scarti.clientWidth,
+          };
+        }), { strette: 0, coperte: 0, scorre: 0, nascosti: false }, caso);
       }
     }
   });

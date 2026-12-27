@@ -91,25 +91,35 @@ function mossa(e) {
   if (presa) presa.style.transform = `translate(${dx}px,${e.clientY - gesto.y}px)`;
 }
 
+// la carta la cui parte visibile sta sotto il punto (quelle dopo la coprono a destra e sotto),
+// altrimenti la più vicina: valgono anche gli spazi fra le carte e la coda
+function sotto(carte, x, y) {
+  const visibili = carte.map((r, i) => {
+    const dopo = carte[i + 1];
+    const destra = dopo && Math.abs(dopo.top - r.top) < r.height / 2 ? Math.min(r.right, dopo.left) : r.right;
+    const fondo = Math.min(r.bottom, ...carte.filter(s => s.top > r.top + r.height / 2).map(s => s.top));
+    return { r, destra, fondo };
+  });
+  const dentro = visibili.findIndex(v => x >= v.r.left && x < v.destra && y >= v.r.top && y < v.fondo);
+  if (dentro >= 0) return dentro;
+  const distanze = visibili.map(v => Math.hypot(x - (v.r.left + v.destra) / 2, y - (v.r.top + v.fondo) / 2));
+  return distanze.indexOf(Math.min(...distanze));
+}
+
 function rilascio(e) {
   if (gesto?.id !== e.pointerId) return;
   const { attivo, mosso, carta: presa } = gesto;
   const zona = document.querySelector('.carte');
   let indice = -1;
+  // prima si toglie lo spostamento: le carte si misurano al loro posto
+  zona?.querySelector('.trascina')?.removeAttribute('style');
   if (attivo && zona && e.type === 'pointerup') {
     const area = zona.getBoundingClientRect();
     if (e.clientY >= area.top && e.clientY <= area.bottom && e.clientX >= area.left && e.clientX <= area.right) {
-      // la carta più vicina: valgono anche gli spazi fra le carte e la coda
-      const distanze = [...zona.children].map(c => {
-        if (c.dataset.carta === presa) return Math.hypot(e.clientX - gesto.x, e.clientY - gesto.y);
-        const r = c.getBoundingClientRect();
-        return Math.hypot(e.clientX - r.x - r.width / 2, e.clientY - r.y - r.height / 2);
-      });
-      indice = distanze.indexOf(Math.min(...distanze));
+      indice = sotto([...zona.children].map(c => c.getBoundingClientRect()), e.clientX, e.clientY);
       if (zona.children[indice].dataset.carta === presa) indice = -1;
     }
   }
-  zona?.querySelector('.trascina')?.removeAttribute('style');
   zona?.querySelector('.trascina')?.classList.remove('trascina');
   fineGesto();
   if (indice >= 0) comandi.sposta(presa, indice);
@@ -127,17 +137,18 @@ function tasto(e) {
   if (indice >= 0 && indice < tutte.length) comandi.sposta(bersaglio.dataset.carta, indice);
 }
 
-function ascolta() {
+function ascolta(schermo) {
   addEventListener('pointerdown', premuta, true);
   addEventListener('pointermove', mossa);
   addEventListener('pointerup', rilascio);
   addEventListener('pointercancel', rilascio);
   addEventListener('keydown', tasto);
-  // si ricalcola solo la misura: ridisegnare tutto toglierebbe il fuoco a chi scrive
-  addEventListener('resize', () => {
-    const giochi = document.querySelector('.giochi');
-    if (giochi) adatta(giochi);
-  });
+  // si ricalcola solo la misura: ridisegnare tutto toglierebbe il fuoco a chi scrive.
+  // Osserva lo schermo e non la finestra: anche la chat di lato restringe il tavolo
+  new ResizeObserver(() => {
+    const tavolo = schermo.querySelector('.tavolo');
+    if (tavolo) adatta(tavolo);
+  }).observe(schermo);
   // registrato subito: a gesto iniziato non si può più fermare lo scorrimento
   addEventListener('touchmove', e => { if (gesto?.attivo) e.preventDefault(); }, { passive: false });
   addEventListener('contextmenu', e => { if (e.target.closest('.mano')) e.preventDefault(); });
@@ -347,13 +358,55 @@ function contenuto(m, a) {
   return m.stato.fase === 'gioco' ? tavolo(m, a) : fine(m, a);
 }
 
-// carte grandi finché c'è posto: si riducono solo quando i giochi non ci stanno
-function adatta(giochi) {
-  const zone = [...giochi.children];
-  for (let w = innerWidth >= 800 ? 92 : 56; ; w -= 2) {
-    giochi.style.setProperty('--w', `${w}px`);
-    if (w <= 28 || zone.every(z => z.scrollHeight <= z.clientHeight && z.scrollWidth <= z.clientWidth)) return;
+// da PC la mano che non sta in fila si sovrappone; di ogni carta resta scoperto almeno l'indice (.51 w)
+function disponi(mano) {
+  mano.removeAttribute('style');
+  const n = mano.children.length;
+  if (innerWidth < 1100 || !n) return;
+  let w = mano.firstElementChild.offsetWidth;
+  const largo = mano.clientWidth - 12; // il padding orizzontale
+  let perRiga = n;
+  // meglio una fila con carte un po' più strette (non sotto gli 84px) che due file
+  const inFila = Math.floor(largo / (1 + .51 * (n - 1)));
+  if (inFila >= 84) {
+    if (inFila < w) mano.style.setProperty('--w', `${w = inFila}px`);
+  } else {
+    // più file: la carta si stringe, fino a 84px, per tenerne due nel 40% dell'altezza
+    w = Math.max(84, Math.min(w, Math.floor((innerHeight * .4 - 56) / 2.45)));
+    mano.style.setProperty('--w', `${w}px`);
+    perRiga = Math.max(1, Math.min(Math.ceil(n / 2), Math.floor((largo - w) / (w * .51)) + 1));
+    // le file si accavallano quanto basta, lasciando fuori l'indice anche sotto una carta alzata
+    const h = w * 1.45;
+    const passo = Math.max(w, Math.min(h + 12, innerHeight * .4 - 56 - h));
+    mano.style.gridAutoRows = `${passo}px`;
+    mano.style.paddingBottom = `${Math.max(0, h - passo) + 6}px`;
   }
+  const passo = Math.min(w + 6, (largo - w) / Math.max(1, perRiga - 1));
+  mano.style.gridTemplateColumns = [...Array(perRiga - 1).fill(`${passo}px`), `${w}px`].join(' ');
+}
+
+// carte grandi finché c'è posto: si riducono solo quando i giochi non ci stanno
+function adatta(tavolo) {
+  const largo = innerWidth >= 1100;
+  const mano = tavolo.querySelector('.carte');
+  disponi(mano); // per prima: la sua altezza decide quanto resta ai giochi
+  const giochi = tavolo.querySelector('.giochi');
+  const zone = [...giochi.children];
+  const massima = largo ? Math.max(92, mano.firstElementChild?.offsetWidth ?? 0) : innerWidth >= 800 ? 92 : 56;
+  for (let w = massima; ; w -= 2) {
+    giochi.style.setProperty('--w', `${w}px`);
+    if (w <= 28 || zone.every(z => z.scrollHeight <= z.clientHeight && z.scrollWidth <= z.clientWidth)) break;
+  }
+  // da PC anche gli scarti stanno a ventaglio nella colonna: si devono leggere tutti
+  const scarti = tavolo.querySelector('[data-s="scarti"]');
+  scarti.style.removeProperty('--w');
+  if (!largo) return;
+  // nelle colonne strette si parte più piccoli, per averne quattro o più per fila
+  for (let w = Math.min(80, Math.floor(scarti.clientWidth / 3.6)); ; w -= 2) {
+    scarti.style.setProperty('--w', `${w}px`);
+    if (w <= 32 || scarti.scrollHeight <= scarti.clientHeight) break;
+  }
+  scarti.scrollTop = scarti.scrollHeight; // se proprio scorre, si parte dall'ultima carta
 }
 
 // il campo del nome non si ricrea: chi sta scrivendo perderebbe fuoco, cursore e tastiera
@@ -378,7 +431,7 @@ export function disegna(radice, modello, azioni) {
   inAttesa = null;
   if (!comandi) {
     radice.append(el('div'), el('p', { class: 'avviso', 'aria-live': 'polite' }));
-    ascolta();
+    ascolta(radice.firstElementChild);
   }
   comandi = azioni;
   const [schermo, avviso] = radice.children;
@@ -396,8 +449,8 @@ export function disegna(radice, modello, azioni) {
     e.dataset.id = `${e.closest('.carte, .giochi, .mazzi')?.className}:${e.getAttribute('aria-label')}`;
     if (visti.size && !visti.has(e.dataset.id)) e.classList.add('entra');
   }
-  const giochi = schermo.querySelector('.giochi');
-  if (giochi) adatta(giochi);
+  const nuovo = schermo.querySelector('.tavolo');
+  if (nuovo) adatta(nuovo);
   // gli scarti partono dall'ultima carta, finché non cambiano il resto resta dov'era
   const pila = schermo.querySelector('[data-s="scarti"]');
   if (pila) pila.scrollLeft = pila.scrollWidth;

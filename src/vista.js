@@ -388,7 +388,7 @@ function disponi(mano) {
   const carte = [...mano.children];
   carte.forEach((c, i) => c.classList.toggle('coperta', carte.slice(i + 1).some(d =>
     d.offsetTop < c.offsetTop + c.offsetHeight - 2
-    && d.offsetLeft < c.offsetLeft + w - 2 && d.offsetLeft + w > c.offsetLeft + w / 2)));
+    && d.offsetLeft < c.offsetLeft + w - 6 && d.offsetLeft + w > c.offsetLeft + w / 2)));
 }
 
 // carte grandi finché c'è posto: si riducono solo quando i giochi non ci stanno

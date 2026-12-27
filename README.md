@@ -1,6 +1,6 @@
 # Burraco
 
-Burraco online in quattro, a coppie. Si gioca dal browser del telefono o del computer, senza installare niente.
+Burraco online in quattro, a coppie, o in due, uno contro uno. Si gioca dal browser del telefono o del computer, senza installare niente.
 
 Indirizzo: <https://volpegiocosa-rgb.github.io/burraco/>
 
@@ -8,8 +8,12 @@ Indirizzo: <https://volpegiocosa-rgb.github.io/burraco/>
 
 ### Creare il tavolo
 
-1. Apri l'indirizzo, scrivi il tuo nome, scegli il traguardo (505, 1005, 1505 o 2005 punti) e tocca **Crea tavolo**.
-2. Tocca **Copia link** e mandalo agli altri tre.
+1. Apri l'indirizzo, scrivi il tuo nome, scegli quanti siete (4 o 2), il traguardo (505, 1005, 1505 o 2005 punti) e tocca **Crea tavolo**.
+2. Tocca **Copia link** e mandalo agli altri.
+
+### In due
+
+Ognuno gioca per sé, con la propria mano, i propri giochi e il proprio pozzetto. Le regole sono le stesse che in quattro. Quando siete seduti entrambi, chi ha creato il tavolo tocca **Inizia**.
 
 ### Scegliere le coppie
 
@@ -35,7 +39,7 @@ Alla fine di ogni smazzata compare il conto. Dalla seconda smazzata in poi, tocc
 
 ### Chat
 
-Il pulsante **Chat** in alto apre i messaggi. Li leggono tutti e quattro: non esistono messaggi privati.
+Il pulsante **Chat** in alto apre i messaggi. Li leggono tutti i giocatori: non esistono messaggi privati.
 
 ### Tornare in una partita
 

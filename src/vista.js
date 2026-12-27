@@ -170,6 +170,8 @@ function inizio(m, a) {
   return el('form', { class: 'pannello', onsubmit: e => { e.preventDefault(); a.crea(); } },
     el('h1', {}, 'Burraco'),
     campoNome(m, a),
+    el('label', {}, 'Giocatori', el('select', { 'data-k': 'giocatori', onchange: e => a.giocatori(Number(e.target.value)) },
+      [[4, '4, a coppie'], [2, '2, uno contro uno']].map(([n, t]) => el('option', { value: n, selected: n === m.giocatori }, t)))),
     el('label', {}, 'Traguardo', el('select', { 'data-k': 'traguardo', onchange: e => a.traguardo(Number(e.target.value)) },
       [505, 1005, 1505, 2005].map(t => el('option', { value: t, selected: t === m.traguardo }, `${t} punti`)))),
     el('button', { class: 'primo', 'data-k': 'crea' }, 'Crea tavolo'));
@@ -188,22 +190,24 @@ function attesa(m, a) {
     if (posto !== null) return el('div', { class: 'posto' }, dentro);
     return bottone(`posto${i}`, dentro, () => a.chiedi(i), { class: 'posto', 'aria-pressed': String(m.conferma === i) });
   };
-  const titolo = c => posto === null ? `Coppia ${c ? 'B' : 'A'}` : c === posto % 2 ? 'La tua coppia' : 'Avversari';
+  const quanti = stato.giocatori.length;
+  const [ignoto, mio, altrui] = quanti === 2 ? ['Giocatore', 'Il tuo posto', 'Avversario'] : ['Coppia', 'La tua coppia', 'Avversari'];
+  const titolo = c => posto === null ? `${ignoto} ${c ? 'B' : 'A'}` : c === posto % 2 ? mio : altrui;
   const presenti = stato.giocatori.filter(Boolean).length;
   const prima = posto === null ? 0 : posto % 2;
   return el('div', { class: 'pannello' },
     el('h1', {}, 'Tavolo da burraco'),
-    el('p', {}, `Traguardo ${stato.traguardo} · ${presenti} di 4 seduti`),
+    el('p', {}, `Traguardo ${stato.traguardo} · ${presenti} di ${quanti} seduti`),
     campoNome(m, a),
     [prima, 1 - prima].map(c => el('section', { class: `coppia coppia${c}` },
-      el('h2', {}, titolo(c)), el('div', { class: 'posti' }, sedia(c), sedia(c + 2)))),
+      el('h2', {}, titolo(c)), el('div', { class: 'posti' }, [...stato.giocatori.keys()].filter(i => i % 2 === c).map(sedia)))),
     posto === null && presenti > 0 && el('p', {}, 'Sei già seduto con un altro browser? Tocca il tuo nome.'),
     posto === null && conferma(m, a),
     bottone('copia', 'Copia link', a.copia),
     el('p', { class: 'link' }, m.link),
-    posto === stato.host && presenti === 4 && bottone('inizia', 'Inizia', a.inizia, { class: 'primo' }),
-    posto !== null && !(posto === stato.host && presenti === 4)
-      && el('p', {}, presenti < 4 ? 'In attesa degli altri giocatori…' : `In attesa che ${stato.giocatori[stato.host].nome} inizi…`));
+    posto === stato.host && presenti === quanti && bottone('inizia', 'Inizia', a.inizia, { class: 'primo' }),
+    posto !== null && !(posto === stato.host && presenti === quanti)
+      && el('p', {}, presenti < quanti ? 'In attesa degli altri giocatori…' : `In attesa che ${stato.giocatori[stato.host].nome} inizi…`));
 }
 
 function conferma(m, a) {
@@ -231,7 +235,7 @@ function tabella(m) {
   const voci = stato.storico.at(-1);
   const riga = (titolo, valori, classe) => el('tr', { class: classe }, el('th', { scope: 'row' }, titolo), valori.map(v => el('td', {}, v)));
   return el('table', {},
-    el('thead', {}, el('tr', {}, el('td'), squadre.map((c, i) => el('th', { scope: 'col' }, i ? 'Loro' : 'Noi', el('small', {}, nomi(stato, c)))))),
+    el('thead', {}, el('tr', {}, el('td'), squadre.map((c, i) => el('th', { scope: 'col' }, lati(stato)[i], el('small', {}, nomi(stato, c)))))),
     el('tbody', {},
       [['Burrachi', 'burrachi'], ['Carte in tavola', 'carte'], ['Chiusura', 'chiusura'], ['Pozzetto', 'pozzetto'], ['Carte in mano', 'mano']]
         .map(([titolo, k]) => riga(titolo, squadre.map(c => conSegno(voci[c][k])))),
@@ -239,13 +243,15 @@ function tabella(m) {
       riga(`Punti (traguardo ${stato.traguardo})`, squadre.map(c => stato.punti[c]), 'somma')));
 }
 
-const nomi = (stato, c) => `${stato.giocatori[c].nome} e ${stato.giocatori[c + 2].nome}`;
+const nomi = (stato, c) => stato.giocatori.filter((_, i) => i % 2 === c).map(g => g.nome).join(' e ');
+// come si chiamano la propria squadra e l'altra
+const lati = stato => stato.giocatori.length === 2 ? ['Tu', 'Avv.'] : ['Noi', 'Loro'];
 
 function fine(m, a) {
   const { stato } = m;
   const finita = stato.fase === 'finePartita';
   return el('div', { class: 'pannello' },
-    el('h1', {}, finita ? `Vincono ${nomi(stato, stato.punti[0] > stato.punti[1] ? 0 : 1)}` : 'Fine smazzata'),
+    el('h1', {}, finita ? `${stato.giocatori.length === 2 ? 'Vince' : 'Vincono'} ${nomi(stato, stato.punti[0] > stato.punti[1] ? 0 : 1)}` : 'Fine smazzata'),
     stato.chiusoDa !== null
       ? el('p', {}, `Ha chiuso ${stato.giocatori[stato.chiusoDa].nome}.`)
       : el('p', {}, 'Tallone esaurito: nessuno ha chiuso.'),
@@ -260,12 +266,12 @@ function intestazione(m, a) {
   const { stato, posto } = m;
   const noi = posto % 2;
   const punti = (titolo, c) => el('div', {}, el('span', {}, titolo), el('b', {}, String(stato.punti[c])));
-  const totali = [punti('Noi', noi), el('span', {}, `Traguardo ${stato.traguardo}`), punti('Loro', 1 - noi)];
+  const totali = [punti(lati(stato)[0], noi), el('span', {}, `Traguardo ${stato.traguardo}`), punti(lati(stato)[1], 1 - noi)];
   if (!stato.storico.length) return el('header', { class: 'punti' }, totali);
   return el('header', { class: 'punti' },
     bottone('punti', totali, a.dettaglio, {
       class: 'totali', 'aria-expanded': String(m.dettaglio),
-      'aria-label': `Punti: noi ${stato.punti[noi]}, loro ${stato.punti[1 - noi]}, traguardo ${stato.traguardo}. ${m.dettaglio ? 'Chiudi' : 'Mostra'} l'ultima smazzata`,
+      'aria-label': `Punti: ${stato.giocatori.length === 2 ? 'tu' : 'noi'} ${stato.punti[noi]}, ${stato.giocatori.length === 2 ? 'avversario' : 'loro'} ${stato.punti[1 - noi]}, traguardo ${stato.traguardo}. ${m.dettaglio ? 'Chiudi' : 'Mostra'} l'ultima smazzata`,
     }),
     m.dettaglio && el('div', { class: 'dettaglio' }, tabella(m)));
 }
@@ -274,7 +280,7 @@ function giocatore(m, i, dove) {
   const g = m.stato.giocatori[i];
   const n = m.stato.mani[i].length;
   return el('div', { class: `gioc ${dove} ${m.stato.turno === i ? 'di-turno' : ''}` },
-    el('div', {}, el('span', { class: 'nome' }, g.nome), el('small', {}, dove === 'fronte' ? 'in coppia con te' : 'avversari')),
+    el('div', {}, el('span', { class: 'nome' }, g.nome), el('small', {}, m.stato.giocatori.length === 2 ? 'avversario' : dove === 'fronte' ? 'in coppia con te' : 'avversari')),
     el('div', { class: 'dorsi', 'aria-hidden': 'true' }, Array.from({ length: Math.min(n, 6) }, () => el('i'))),
     el('span', { class: 'conta', 'aria-label': `${n} carte` }, String(n)));
 }
@@ -298,6 +304,7 @@ function tavolo(m, a) {
   const { stato, posto } = m;
   const noi = posto % 2;
   const mioTurno = stato.turno === posto;
+  const duello = stato.giocatori.length === 2;
   const pozzetti = stato.pozzetti.filter(p => p.length).length;
   const zona = (c, classe, titolo) => el('section', { class: `zona ${classe}`, 'data-s': classe },
     el('h2', {}, titolo),
@@ -310,11 +317,13 @@ function tavolo(m, a) {
   const primaDi = invito => invito ? `${invito}. ` : '';
   // l'invito prende il posto della scritta sotto la pila: non sposta e non copre niente
   const scritta = (nome, invito, conto = '') => el('span', {}, invito ? el('span', { class: 'qui' }, invito) : nome, conto);
-  return el('main', { class: `tavolo ${m.occupato ? 'occupato' : ''}`, 'aria-busy': String(m.occupato) },
+  return el('main', { class: `tavolo ${duello ? 'duello' : ''} ${m.occupato ? 'occupato' : ''}`, 'aria-busy': String(m.occupato) },
     intestazione(m, a),
-    giocatore(m, (posto + 2) % 4, 'fronte'),
-    giocatore(m, (posto + 1) % 4, 'sinistra'),
-    giocatore(m, (posto + 3) % 4, 'destra'),
+    duello ? giocatore(m, 1 - posto, 'fronte') : [
+      giocatore(m, (posto + 2) % 4, 'fronte'),
+      giocatore(m, (posto + 1) % 4, 'sinistra'),
+      giocatore(m, (posto + 3) % 4, 'destra'),
+    ],
     el('section', { class: 'centro' },
       el('div', { class: 'mazzi' },
         el('div', { class: 'mazzo' },
@@ -329,7 +338,7 @@ function tavolo(m, a) {
           el('div', { class: 'pila' }, Array.from({ length: pozzetti }, () => el('span', { class: 'dorso' }))),
           `Pozzetti: ${pozzetti}`)),
       stato.ultima && el('p', { class: 'ultima' }, `Ultima mossa: ${stato.ultima.testo}`)),
-    el('div', { class: 'giochi' }, zona(noi, 'noi', 'Noi'), zona(1 - noi, 'loro', 'Loro')),
+    el('div', { class: 'giochi' }, zona(noi, 'noi', duello ? 'I tuoi' : 'Noi'), zona(1 - noi, 'loro', duello ? 'Avversario' : 'Loro')),
     el('div', { class: 'azioni' },
       bottone('cala', 'Cala', a.cala, { class: 'primo' }),
       bottone('annulla', 'Annulla', a.annulla),

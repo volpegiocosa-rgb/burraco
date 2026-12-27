@@ -18,13 +18,17 @@ function nomeValido(nome) {
   return pulito;
 }
 
-export function nuovoTavolo(traguardo, nome, token) {
+const esistePosto = (stato, posto) => [...stato.giocatori.keys()].includes(posto);
+
+// quanti: 2 (uno contro uno) o 4 (a coppie); la squadra è sempre posto % 2
+export function nuovoTavolo(traguardo, nome, token, quanti = 4) {
   esigi(TRAGUARDI.includes(traguardo), 'Traguardo non valido');
+  esigi([2, 4].includes(quanti), 'Si gioca in 2 o in 4');
   return {
     fase: 'attesa', traguardo, host: 0,
-    giocatori: [{ nome: nomeValido(nome), token }, null, null, null],
+    giocatori: [{ nome: nomeValido(nome), token }, ...Array(quanti - 1).fill(null)],
     mazziere: 0, turno: 1, passo: 'pesca',
-    mani: [[], [], [], []], tallone: [], scarti: [], pozzetti: [[], []],
+    mani: Array.from({ length: quanti }, () => []), tallone: [], scarti: [], pozzetti: [[], []],
     pozzettoPreso: [false, false], giochi: [[], []], vietata: null,
     annulla: null, chiusoDa: null, punti: [0, 0], storico: [], ultima: null,
   };
@@ -32,7 +36,7 @@ export function nuovoTavolo(traguardo, nome, token) {
 
 export function siedi(stato, posto, nome, token) {
   esigi(stato.fase === 'attesa', 'La partita è già iniziata');
-  esigi([0, 1, 2, 3].includes(posto), 'Posto non valido');
+  esigi(esistePosto(stato, posto), 'Posto non valido');
   const s = structuredClone(stato);
   const prima = s.giocatori.findIndex(g => g?.token === token);
   esigi(!s.giocatori[posto] || posto === prima, 'Posto già occupato');
@@ -47,7 +51,7 @@ export function siedi(stato, posto, nome, token) {
 }
 
 export function riprendi(stato, posto, token) {
-  esigi([0, 1, 2, 3].includes(posto) && stato.giocatori[posto], 'Posto vuoto');
+  esigi(esistePosto(stato, posto) && stato.giocatori[posto], 'Posto vuoto');
   esigi(!stato.giocatori.some((g, i) => i !== posto && g?.token === token), 'Sei già seduto a questo tavolo');
   const s = structuredClone(stato);
   s.giocatori[posto].token = token;
@@ -57,7 +61,7 @@ export function riprendi(stato, posto, token) {
 export function avvia(stato, token, random = Math.random) {
   esigi(stato.fase === 'attesa', 'La partita è già iniziata');
   esigi(stato.giocatori[stato.host].token === token, 'Solo chi ha creato il tavolo può avviare');
-  esigi(stato.giocatori.every(Boolean), 'Servono 4 giocatori');
+  esigi(stato.giocatori.every(Boolean), `Servono ${stato.giocatori.length} giocatori`);
   return distribuisci(structuredClone(stato), random);
 }
 
@@ -65,8 +69,8 @@ function distribuisci(s, random) {
   const carte = mescola(mazzo(), random);
   const prendi = n => carte.splice(0, n);
   return Object.assign(s, {
-    fase: 'gioco', turno: (s.mazziere + 1) % 4, passo: 'pesca',
-    mani: [prendi(11), prendi(11), prendi(11), prendi(11)],
+    fase: 'gioco', turno: (s.mazziere + 1) % s.giocatori.length, passo: 'pesca',
+    mani: s.giocatori.map(() => prendi(11)),
     pozzetti: [prendi(11), prendi(11)],
     scarti: prendi(1), tallone: carte,
     pozzettoPreso: [false, false], giochi: [[], []],
@@ -82,7 +86,7 @@ export function punteggi(stato) {
       carte: somma(stato.giochi[c].flatMap(g => g.carte)),
       chiusura: stato.chiusoDa !== null && coppia(stato.chiusoDa) === c ? 100 : 0,
       pozzetto: stato.pozzettoPreso[c] ? 0 : -100,
-      mano: 0 - somma([...stato.mani[c], ...stato.mani[c + 2]]),
+      mano: 0 - somma(stato.mani.filter((_, posto) => coppia(posto) === c).flat()),
     };
     voce.totale = voce.burrachi + voce.carte + voce.chiusura + voce.pozzetto + voce.mano;
     return voce;
@@ -115,7 +119,7 @@ export function applica(stato, posto, mossa, random = Math.random) {
   if (tipo === 'prossima') {
     esigi(s.fase === 'fineSmazzata', 'La smazzata non è finita');
     esigi(nome, 'Non sei seduto al tavolo');
-    s.mazziere = (s.mazziere + 1) % 4;
+    s.mazziere = (s.mazziere + 1) % s.giocatori.length;
     return distribuisci(s, random);
   }
 
@@ -198,7 +202,7 @@ export function applica(stato, posto, mossa, random = Math.random) {
     if (s.chiusoDa !== null || s.tallone.length <= 2) {
       fineSmazzata(s);
     } else {
-      s.turno = (posto + 1) % 4;
+      s.turno = (posto + 1) % s.giocatori.length;
       s.passo = 'pesca';
     }
     return s;

@@ -24,6 +24,7 @@ input,select{font-size:16px}
 .coppia0{border-color:var(--oro)}
 .posti{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .posto{display:flex;flex-direction:column;justify-content:center;min-height:52px;border-radius:8px;background:#0003;overflow:hidden;text-overflow:ellipsis}
+.posto:only-child{grid-column:1/-1}
 .posto.libero{background:#ffffff14;border-style:dashed}
 .posto small{color:var(--tenue);font-size:12px}
 .posto[aria-pressed=true]{outline:3px solid var(--oro)}
@@ -56,6 +57,7 @@ tr.somma th,tr.somma td{font-weight:700;font-size:17px;color:var(--testo)}
 .gioc .nome{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gioc small{display:block;color:var(--tenue);font-size:12px;white-space:nowrap}
 .fronte small{color:var(--oro)}
+.duello .fronte small{color:var(--tenue)}
 .di-turno .nome{color:#f7dc86}
 .di-turno .nome::before{content:"▸ "}
 .di-turno .conta{background:var(--oro);color:#231a00}

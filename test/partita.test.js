@@ -327,3 +327,36 @@ test('simulazione: 200 smazzate a seme fisso', () => {
   }
   assert.ok(chiusure > 0 && pozzetti > 0, `chiusure ${chiusure}, pozzetti ${pozzetti}`);
 });
+
+function duello() {
+  const st = siedi(nuovoTavolo(505, 'Anna', 't0', 2), 1, 'Bruno', 't1');
+  return avvia(st, 't0', generatore(1));
+}
+
+test('due giocatori: posti e distribuzione', () => {
+  errore(() => nuovoTavolo(505, 'Anna', 't0', 3));
+  const solo = nuovoTavolo(505, 'Anna', 't0', 2);
+  errore(() => siedi(solo, 2, 'Bruno', 't1'));
+  errore(() => avvia(solo, 't0'));
+  const st = duello();
+  assert.deepEqual(st.mani.map(m => m.length), [11, 11]);
+  assert.deepEqual(st.pozzetti.map(p => p.length), [11, 11]);
+  assert.equal(st.tallone.length, 63);
+  assert.equal(st.turno, 1);
+});
+
+test('due giocatori: turni alternati, punti e mazziere', () => {
+  let st = duello();
+  for (const posto of [1, 0]) {
+    st = applica(st, posto, PESCA);
+    st = applica(st, posto, scarta(st.mani[posto][0]));
+    assert.equal(st.turno, 1 - posto);
+  }
+  st = { ...st, passo: 'gioca', tallone: ['Q9a', 'Q9b'], mani: [['F3a'], ['P13a', 'P9a']] };
+  assert.deepEqual(punteggi(st).map(v => v.mano), [-5, -20]);
+  st = applica(st, 1, scarta('P9a'));
+  assert.equal(st.fase, 'fineSmazzata');
+  st = applica(st, 0, { tipo: 'prossima' }, generatore(2));
+  assert.equal(st.mazziere, 1);
+  assert.equal(st.turno, 0);
+});

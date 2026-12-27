@@ -185,6 +185,41 @@ async function prova(nome, fn) {
 }
 
 try {
+  await prova('due giocatori: crea, siediti, un turno a testa', async () => {
+    const host = await (await contesto()).newPage();
+    await host.goto(base);
+    await host.getByLabel('Il tuo nome').fill('Giulia');
+    await host.getByLabel('Giocatori').selectOption('2');
+    await bottone(host, 'Crea tavolo').click();
+    await testo(host, '1 di 2 seduti');
+    const altro = await (await contesto({ viewport: { width: 360, height: 640 } })).newPage();
+    await altro.goto(host.url());
+    await altro.getByLabel('Il tuo nome').fill('Massimiliano Bia');
+    await altro.locator('[data-k="posto1"]').click();
+    await testo(altro, 'Massimiliano Bia (tu)');
+    await foto(altro, 'duello-attesa');
+    await rileggi(host);
+    await bottone(host, 'Inizia').click();
+    await conta(host, 11);
+    await rileggi(altro);
+    await conta(altro, 11);
+    for (const [p, poi] of [[altro, host], [host, altro]]) {
+      await tallone(p).click();
+      await conta(p, 12);
+      await carte(p).first().click();
+      await scarti(p).click();
+      await conta(p, 11);
+      await rileggi(poi);
+      await testo(poi, /Tocca a te/);
+    }
+    assert.equal(await host.locator('.gioc').count(), 1);
+    await foto(altro, 'duello-360');
+    await misure(altro, 390, 844);
+    await foto(altro, 'duello-390');
+    await misure(host, 1440, 900);
+    await foto(host, 'duello-1440');
+  });
+
   await prova('vero: tavolo, un giro, ricarica e chat, con Realtime entro 2 secondi', async () => {
     const nomi = ['Giulia', 'Luca', 'Anna', 'Marco'];
     const pagine = [];

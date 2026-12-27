@@ -37,7 +37,7 @@ const modello = {
   stato: null, posto: null, selezione: new Set(), ordine: leggi('ordine') || 'seme',
   mano: [], nuove: new Set(), occupato: false, messaggio: '', dettaglio: false,
   // oltre al contratto base: moduli e schermate fuori dal tavolo
-  schermata: 'carica', nome: leggi('nome') || '', traguardo: 2005, conferma: null, link: '',
+  schermata: 'carica', nome: leggi('nome') || '', traguardo: 2005, giocatori: 4, conferma: null, link: '',
 };
 let client, tavolo, precedente;
 const chat = { messaggi: undefined, posto: null, aperta: false, nonLetti: 0, invio: false, avviso: '' };
@@ -163,8 +163,9 @@ function cambiaOrdine(ordine) {
 const azioni = {
   nome: v => { modello.nome = v; },
   traguardo: v => { modello.traguardo = v; },
+  giocatori: v => { modello.giocatori = v; },
   crea: () => esegui(async () => {
-    const stato = nuovoTavolo(modello.traguardo, modello.nome, token);
+    const stato = nuovoTavolo(modello.traguardo, modello.nome, token, modello.giocatori);
     scrivi('nome', stato.giocatori[0].nome);
     id = await creaTavolo(client, stato);
     // senza ricaricare: con la memoria bloccata si perderebbe l'identità di chi crea
